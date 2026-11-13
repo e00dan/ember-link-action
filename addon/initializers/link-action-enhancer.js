@@ -1,4 +1,5 @@
 import LinkComponent from '@ember/routing/link-component';
+import { deprecate } from '@ember/debug';
 
 export const LinkActionOverride = {
   init() {
@@ -26,6 +27,20 @@ export const LinkActionOverride = {
 };
 
 export function initialize() {
+  deprecate(
+    'ember-link-action is deprecated. Replace `@invokeAction={{this.myAction}}` with ' +
+      "`{{on 'click' this.myAction}}` on <LinkTo> and remove the addon. " +
+      'It does not work on Ember 4.0+.',
+    false,
+    {
+      id: 'ember-link-action.deprecated',
+      until: '3.0.0',
+      for: 'ember-link-action',
+      since: { available: '2.1.0', enabled: '2.1.0' },
+      url: 'https://github.com/e00dan/ember-link-action#migrating'
+    }
+  );
+
   LinkComponent.reopen(LinkActionOverride);
 }
 

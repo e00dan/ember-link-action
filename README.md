@@ -1,11 +1,113 @@
 Ember Link Action
 ==============================================================================
-[![Build Status](https://travis-ci.org/Kuzirashi/ember-link-action.svg?branch=master)](https://travis-ci.org/Kuzirashi/ember-link-action) [![npm version](https://badge.fury.io/js/ember-link-action.svg)](https://badge.fury.io/js/ember-link-action) [![Ember Observer Score](http://emberobserver.com/badges/ember-link-action.svg)](http://emberobserver.com/addons/ember-link-action)
+[![npm version](https://badge.fury.io/js/ember-link-action.svg)](https://badge.fury.io/js/ember-link-action)
 
-Ember addon. Fire action when `LinkTo` transitions to other route. **OK for SEO solution.**
+> [!WARNING]
+> **This addon is deprecated and no longer maintained.**
+> Ember has done everything it offered natively since Ember 3.11: put the
+> [`{{on}}` modifier](https://api.emberjs.com/ember/release/classes/Ember.Templates.helpers/methods/on?anchor=on)
+> on `<LinkTo>`. The addon doesn't work on Ember 4.0 or later, because the
+> `LinkComponent` it reopens was removed. On Ember 3.27–3.28 it triggers the
+> `ember.built-in-components.reopen`, `ember.built-in-components.import` and
+> `ember.built-in-components.legacy-arguments` deprecations.
+>
+> Please migrate as shown below and then remove the addon (`npm uninstall ember-link-action`).
+> See [#304](https://github.com/e00dan/ember-link-action/issues/304) for background.
 
-Usage
+Migrating
 ------------------------------------------------------------------------------
+
+Every migration below works on Ember 3.11 and later, with no addon.
+
+### Octane (`<LinkTo>`)
+
+```hbs
+{{! before }}
+<LinkTo @route='cart' @invokeAction={{this.testAction}}>Cart</LinkTo>
+
+{{! after }}
+<LinkTo @route='cart' {{on 'click' this.testAction}}>Cart</LinkTo>
+```
+
+With parameters:
+
+```hbs
+{{! before }}
+<LinkTo @route='cart' @invokeAction={{fn this.testAction 'value1' 'value2'}}>Cart</LinkTo>
+
+{{! after }}
+<LinkTo @route='cart' {{on 'click' (fn this.testAction 'value1' 'value2')}}>Cart</LinkTo>
+```
+
+In a `.gjs`/`.gts` template, import what you use:
+
+```gjs
+import { LinkTo } from '@ember/routing';
+import { on } from '@ember/modifier';
+import { fn } from '@ember/helper';
+```
+
+### Classic (`{{link-to}}` and the `action` helper)
+
+This applies only to Ember 3.x. Ember 4+ removed positional `{{link-to}}`
+arguments, and later versions removed the `action` helper as well. Before
+upgrading past Ember 3, convert classic templates to the Octane form above.
+
+```hbs
+{{! before }}
+{{#link-to 'cart' invokeAction=(action 'testAction' param1 param2)}}
+  Cart
+{{/link-to}}
+
+{{! after }}
+<LinkTo @route='cart' {{on 'click' (action 'testAction' param1 param2)}}>
+  Cart
+</LinkTo>
+```
+
+### Behavior compared to the addon
+
+This was checked with acceptance tests on Ember 3.26, 3.28 and 7.4:
+
+* The handler fires in the same situations as `@invokeAction` did: normal clicks,
+  Ctrl/Cmd-clicks (which Ember leaves to the browser, e.g. to open a new tab),
+  `@disabled` links, and links to the route you are already on.
+* The handler runs slightly earlier than `@invokeAction` did. Both run before
+  the transition starts, so in practice nothing changes.
+* The handler also receives the click `Event` as its last argument. The addon
+  called the action without any arguments.
+* The link still renders a real `<a href="...">`.
+
+### Preventing the transition
+
+The addon never let you cancel the transition. If you need that, use the
+router's public API. It also covers every other way of leaving the route:
+
+```js
+import { service } from '@ember/service';
+
+export default class extends Component {
+  @service router;
+
+  constructor() {
+    super(...arguments);
+    this.router.on('routeWillChange', (transition) => {
+      if (this.hasUnsavedChanges) transition.abort();
+    });
+  }
+}
+```
+
+If you know ahead of time that the link shouldn't navigate, use
+`@disabled={{this.isBlocked}}`. The `{{on 'click'}}` handler still fires on a
+disabled link. Calling `event.preventDefault()` in the handler does **not**
+stop the transition.
+
+Legacy usage
+------------------------------------------------------------------------------
+
+<details>
+<summary>Original documentation (for existing Ember 3.x apps only)</summary>
 
 ### Octane
 
@@ -39,35 +141,17 @@ To pass parameters to action you can use:
 {{/link-to}}
 ```
 
-Compatibility
-------------------------------------------------------------------------------
+### Compatibility
 
-
-* Ember.js v3.12 or above
+* Ember.js v3.12 up to v3.28 (does **not** work on Ember 4.0+)
 * Ember CLI v2.13 or above
 * Node.js v10 or above
 
-This addon supports [Embroider](https://github.com/embroider-build/embroider/).
+For `>= 2.0.0 AND < 3` compatibility use version `1.0.0`.
 
-Most recent versions work with `>= 3.0` versions of Ember. For more info check test scenarios in `travis.yml`.
+For `1.13.13` compatibility use version `0.0.37`.
 
-For `>= 2.0.0 AND < 3` compatibility use tested version: `1.0.0`.
-
-For `1.13.13` compatibility use tested version: `0.0.37`.
-
-Installation
-------------------------------------------------------------------------------
-
-```
-ember install ember-link-action
-```
-
-
-Contributing
-------------------------------------------------------------------------------
-
-See the [Contributing](CONTRIBUTING.md) guide for details.
-
+</details>
 
 License
 ------------------------------------------------------------------------------
