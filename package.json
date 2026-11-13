@@ -1,6 +1,6 @@
 {
   "name": "ember-link-action",
-  "version": "2.0.3",
+  "version": "2.1.0",
   "description": "DEPRECATED: use <LinkTo {{on 'click' this.action}}> instead. Combined `{{link-to}}` with firing an action (Ember 3.x only).",
   "keywords": [
     "action",
